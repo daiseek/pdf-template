@@ -1,2 +1,13 @@
 # cache and other artifacts produced by Lean's Lake build tool
 .lake/
+
+*.pyc
+
+# pdf 산출물
+output
+
+# 테스트용
+test/
+
+# Serena config
+.serena
