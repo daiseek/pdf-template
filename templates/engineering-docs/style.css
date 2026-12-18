@@ -1,0 +1,24 @@
+@font-face { font-family: NanumGothic; src: url('__NANUM_REGULAR__'); }
+@font-face { font-family: NanumGothic; src: url('__NANUM_BOLD__'); font-weight: 700; }
+@font-face { font-family: JetBrainsMono; src: url('__JETBRAINS_MONO__'); }
+@page {
+  size: A4; margin: 22mm 20mm 22mm;
+  @top-left { content: var(--doc-project) ' / TECHNICAL DOCUMENTATION'; font: 7.5pt NanumGothic; color: #6b7280; border-bottom: 1px solid #e5e7eb; width: 100%; }
+  @bottom-left { content: var(--doc-footer); font: 7.5pt NanumGothic; color: #6b7280; border-top: 1px solid #e5e7eb; }
+  @bottom-center { content: var(--doc-category); font: 7.5pt NanumGothic; color: #6b7280; border-top: 1px solid #e5e7eb; }
+  @bottom-right { content: counter(page, decimal-leading-zero); font: 8pt NanumGothic; color: #111827; border-top: 1px solid #e5e7eb; }
+}
+body { font: 10pt/1.65 NanumGothic, sans-serif; color: #111827; background: white; }
+h1 { font-size: 22pt; line-height: 1.25; margin: 4mm 0 3mm; }
+h2 { font-size: 12pt; margin: 8mm 0 3mm; break-after: avoid; border-top: 1px solid #e5e7eb; padding-top: 4mm; }
+p { margin: 2mm 0 4mm; } h1 + p { color: #6b7280; margin-bottom: 7mm; }
+pre { background: #f8fafc; border: 1px solid #e2e8f0; padding: 10pt 12pt; font: 8.5pt/1.55 JetBrainsMono, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+code { font-family: JetBrainsMono, monospace; font-size: 0.9em; }
+pre code { font-size: inherit; }
+table { width: 100%; border-collapse: collapse; font-size: 9pt; margin: 3mm 0 5mm; }
+thead { display: table-header-group; } tr { break-inside: avoid; }
+th, td { padding: 7pt 6pt; text-align: left; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+th, td { overflow-wrap: anywhere; }
+th { font-weight: 700; border-top: 1px solid #e5e7eb; background-color: #f8fafc; }
+ul, ol { padding-left: 5mm; } li { margin: 2mm 0; }
+img { max-width: 100%; height: auto; } a { color: inherit; }

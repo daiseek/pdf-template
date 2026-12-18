@@ -11,3 +11,13 @@ test/
 
 # Serena config
 .serena
+
+# 논문 원본, 번역·추출 Markdown, OCR 및 그림 등 작업 자료
+/pdfs/
+
+# 임시 추출 스크립트와 중간 산출물
+/tmp/
+
+# 기술문서 시안 및 로컬 폰트 (배포 대상 아님)
+/templates/engineering-docs/examples/
+/templates/engineering-docs/fonts/

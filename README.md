@@ -1,6 +1,6 @@
 # PDF-Template
 
-원서 혹은 웹페이지를 pdf로 만드는 간단 기능
+원서·논문·웹페이지와 기술문서를 Markdown으로 정리하고 PDF로 만드는 도구입니다.
 
 </br>
 
@@ -24,11 +24,13 @@
 pdf-template/
 ├── AGENTS.md              # 프로젝트 작업 지침
 ├── ai/                    # 추출·번역·조판 작업별 지침
+│   ├── engineering-docs.md # 기술문서 작성·검증 지침
 │   ├── paper.md           # 논문 처리 지침
 │   ├── pdf-extraction.md  # PDF 원문 및 그림 추출 지침
 │   ├── pdf-typesetting.md # 수학 PDF 조판 지침
 │   └── web-page.md        # 웹페이지 처리 지침
 ├── templates/             # Markdown → PDF 템플릿 및 렌더러
+│   ├── engineering-docs/  # 기술문서 양식
 │   ├── math-gtm/          # 수학 원서·논문용 GTM 양식
 │   └── web/               # 웹 아티클 양식
 ├── output/                # 웹페이지 및 논문 작업 산출물
@@ -73,3 +75,18 @@ Codex CLI 혹은 CLAUDE의 agent에게 다음을 요청합니다.
 [링크] 웹 페이지를 (한국어) pdf로 만들어줘.
 
 - 영어로 된 페이지를 번역된 버전으로 만들고 싶을 경우 "한국어 pdf"를 만들어달라고 요청합니다.
+
+4. 기존 기술문서를 PDF로 만들고 싶은 경우
+
+```text
+docs/api.md를 기술문서 양식의 PDF로 만들어줘.
+```
+
+5. 프로젝트 코드를 바탕으로 기술문서를 작성하고 싶은 경우
+
+```text
+이 프로젝트의 인증 흐름을 분석해서 설계 문서 PDF로 만들어줘.
+src/api/의 엔드포인트를 확인하고 API 명세를 Markdown으로 작성해줘.
+```
+
+PDF 변환만 요청하면 기존 문서를 바탕으로 조판하고, 분석·작성을 요청하면 지정한 자료를 확인해 문서를 작성합니다. 작업 범위, 포함할 내용, 출력 위치 또는 원하는 형식이 있으면 요청에 함께 적어 주세요. 예시와 직접 실행 방법은 [기술문서 템플릿 안내](templates/engineering-docs/README.md)를 참고하세요.
