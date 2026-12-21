@@ -25,7 +25,7 @@ def resolve_chrome(chrome):
     if chrome is not None:
         path = shutil.which(chrome)
         if not path:
-            raise ValueError(f'프로그램을 찾을 수 없습니다: {chrome}')
+            raise ValueError(f'Chrome 실행 파일을 찾을 수 없습니다: {chrome}. 실행 가능한 경로를 --chrome에 지정하세요.')
         return chrome, path
     for candidate in CHROME_CANDIDATES:
         path = shutil.which(candidate)
@@ -47,9 +47,15 @@ def resolve_dependencies(chrome):
     chrome_name, chrome_path = resolve_chrome(chrome)
     paths[chrome_name] = chrome_path
     fonts = {}
-    for key, pattern in [('__NANUM_REGULAR__', 'NanumGothic:style=Regular'), ('__NANUM_BOLD__', 'NanumGothic:style=Bold')]:
-        match = subprocess.run([paths['fc-match'], '-f', '%{family}\n%{file}', pattern], text=True, capture_output=True, check=True).stdout.splitlines()
-        if len(match) < 2 or 'NanumGothic' not in match[0] or not Path(match[1]).is_file():
+    # Fontconfig can return Regular as a fallback for Bold within the same family.
+    for key, style in [('__NANUM_REGULAR__', 'Regular'), ('__NANUM_BOLD__', 'Bold')]:
+        pattern = f'NanumGothic:style={style}'
+        match = subprocess.run(
+            [paths['fc-match'], '-f', '%{family}\n%{file}\n%{style}', pattern],
+            text=True, capture_output=True, check=True,
+        ).stdout.splitlines()
+        if (len(match) < 3 or 'NanumGothic' not in match[0].split(',')
+                or not Path(match[1]).is_file() or style not in match[2].split(',')):
             raise ValueError(f'나눔고딕 글꼴 설치가 필요합니다: {pattern}')
         fonts[key] = Path(match[1]).resolve()
     match = subprocess.run([paths['fc-match'], '-f', '%{family}\n%{file}', 'JetBrains Mono:style=Regular'], text=True, capture_output=True, check=True).stdout.splitlines()

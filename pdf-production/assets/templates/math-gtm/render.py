@@ -88,7 +88,7 @@ def inspect_markdown(source, directory):
 
 def dependency_errors(settings):
     errors = []
-    for name in ("pandoc", "xelatex", "kpsewhich", "fc-match"):
+    for name in ("pandoc", "xelatex", "kpsewhich", "fc-list"):
         if not shutil.which(name):
             errors.append(f"Missing executable: {name}")
     if shutil.which("kpsewhich"):

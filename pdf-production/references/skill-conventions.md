@@ -29,23 +29,62 @@
 - `engineering-docs`는 `--output-dir`을 생략할 수 없으므로, 출력 위치 미지정 요청에서는 작업 기준 디렉터리(또는 사용자가 지정한 산출물 폴더)를 `--output-dir`에 전달한다.
 - 세 렌더러 모두 기존 PDF 파일을 덮어쓰지 않고 오류를 반환한다. 재실행이 필요하면 기존 파일을 보존하고 새 파일명이나 별도 출력 디렉터리를 사용한다.
 
-## 3. 실측된 도구·글꼴 조합과 Chromium 실행 조건
+## 3. 의존성 설치와 실측 환경
 
-### 3.1. 확인된 도구 및 글꼴 버전
+### 3.1. Ubuntu 22.04 설치
 
-Phase 0~3 검증 환경에서 확인한 도구와 글꼴 구성은 다음과 같다.
+작업에 필요한 줄만 실행한다. `apt`는 Ubuntu 저장소에서 제공하는 버전을 설치한다.
 
-- Python: `3.10.12`
-- Pandoc: `2.9.2.1`
-- XeLaTeX: `XeTeX 3.141592653-2.6-0.999993 (TeX Live 2022/dev/Debian)`
-- Poppler 유틸리티: `26.02.0` (`pdfinfo`, `pdftotext`, `pdftoppm`, `pdfimages`, `pdftohtml`, `pdfseparate`, `pdfunite`)
-- PDF/이미지/OCR 보조 도구: `qpdf`, `pikepdf` `5.0.1+dfsg`, `Pillow` `9.0.1`, `lxml` `6.0.2`, `tesseract` `4.1.1` (`eng`, `kor`, `osd`)
-- 글꼴(`fc-match` 확인 결과):
-  - `math-gtm`: `TeX Gyre Pagella`, `Noto Serif CJK KR`, `Noto Sans CJK KR`
-  - `web`: `NanumGothic`
-  - `engineering-docs`: `NanumGothic` (Regular, Bold), `JetBrains Mono` (Regular)
+```bash
+# 렌더러 3종 공통
+sudo apt update
+sudo apt install python3 pandoc fontconfig
 
-### 3.2. 렌더러별 검증 결과 및 Chromium 제약 사항
+# engineering-docs와 web 본문 글꼴
+sudo apt install fonts-nanum
+
+# web·math-gtm의 XeLaTeX, 한국어 조판, 기본 LaTeX 패키지
+sudo apt install texlive-xetex texlive-lang-korean texlive-latex-recommended texlive-latex-extra lmodern
+
+# math-gtm 본문 글꼴과 확장 수식 글꼴
+sudo apt install fonts-texgyre fonts-noto-cjk texlive-fonts-recommended
+
+# PDF 텍스트·그림 추출, 페이지 미리보기와 PDF 검증
+sudo apt install poppler-utils
+
+# WebP 변환 및 PDF 그림 영역을 Python에서 자를 때
+sudo apt install python3-pil
+
+# 스캔 PDF의 영어·한국어 OCR과 방향 감지
+sudo apt install tesseract-ocr tesseract-ocr-eng tesseract-ocr-kor tesseract-ocr-osd
+
+# PDF 발췌 또는 분할
+sudo apt install qpdf
+# Python에서 PDF 분할이 필요할 때 사용하는 선택 항목
+sudo apt install python3-pikepdf
+```
+
+`engineering-docs`에는 Chrome과 JetBrains Mono Regular가 추가로 필요하다. Google에서 아키텍처에 맞는 Debian/Ubuntu용 `.deb`를 내려받아 설치한다. x86-64 설치 예시는 `sudo apt install ./google-chrome-stable_current_amd64.deb`다. JetBrains 공식 배포본의 `JetBrainsMono-Regular.ttf`를 `~/.local/share/fonts/`에 복사하고 `fc-cache -f`를 실행한다. 웹페이지 추출 중에는 SVG를 PNG로 변환할 때 Chrome을, WebP를 PNG로 변환할 때 Pillow를 사용한다. [Chrome 설치 안내](https://support.google.com/chrome/answer/95346) · [JetBrains Mono](https://www.jetbrains.com/lp/mono/) · [Ubuntu 22.04 TeX 패키지](https://packages.ubuntu.com/jammy/all/tex/)
+
+두 LaTeX 렌더러의 공통 검사 대상은 `kotex`, `xetexko`, `xeCJK`, `setspace`, `titlesec`이다. `web`은 `extarticle.cls`, `xurl`, `listings`, `xcolor`도 검사한다. `math-gtm`은 `fancyhdr`, `etoolbox`, `amsmath`, `amssymb`와 입력에서 감지되거나 설정에 지정된 수식 패키지를 검사한다.
+
+설치 후 `SKILL.md`의 렌더러별 `--check`를 실행한다. 글꼴 이름과 스타일은 `fc-match -f '%{family}\t%{style}\n' 'NanumGothic:style=Bold'`처럼 확인하고, 설치된 TeX 파일은 `kpsewhich xeCJK.sty`, OCR 언어는 `tesseract --list-langs`로 확인한다. PDF 다단 좌표 파싱은 Python 표준 라이브러리 `xml.etree.ElementTree`로 가능하며 `lxml`은 선택 사항이다.
+
+### 3.2. 실제 검증한 버전 조합
+
+Ubuntu 22.04.5 LTS x86_64의 설치된 도구로 렌더러 3종과 PDF 추출을 검증했다. 아래 기록은 검증에 사용한 조합이다. 새 환경에서의 설치부터 수행한 결과는 별도로 확인해야 한다.
+
+| 경로 | 실측 도구와 글꼴 |
+| --- | --- |
+| 공통 렌더러 | Python `3.10.12`, Pandoc `2.9.2.1`, fontconfig `2.13.1` |
+| `engineering-docs` | 비스냅 Google Chrome `150.0.7871.46`, NanumGothic Regular·Bold `4.000`, JetBrains Mono Regular `2.305` |
+| `web` | XeTeX `3.141592653-2.6-0.999993 (TeX Live 2022/dev/Debian)`, NanumGothic `4.000`, Ubuntu TeX Live 패키지 `2021.20220204-1` |
+| `math-gtm` | 웹과 같은 XeTeX·TeX Live 조합, TeX Gyre Pagella(`fonts-texgyre 20180621-3.1`), Noto Serif·Sans CJK KR(`fonts-noto-cjk 1:20220127+repack1-1`). `esint`, `bm`, `mathrsfs`, `cancel`, `mathtools` 자동 로드 확인 |
+| PDF → Markdown·그림 | Poppler `26.02.0`, Pillow `9.0.1`, qpdf `10.6.3`, pikepdf `5.0.1+dfsg`, Tesseract `4.1.1`(`eng`, `kor`, `osd`). 선택 파서로 lxml `6.0.2`도 확인 |
+
+Ubuntu 22.04 기본 `poppler-utils`는 이 환경에서 `22.02.0`이었다. 두 버전에서 다단 좌표 추출, 300 DPI 페이지 렌더링과 OCR 연결을 확인했다. 전체 추출 도구 조합은 `26.02.0`으로 검증했다. [Ubuntu Poppler 패키지](https://packages.ubuntu.com/jammy/poppler-utils) · [Poppler 공식 배포](https://poppler.freedesktop.org/) · [Ubuntu Tesseract 패키지](https://packages.ubuntu.com/jammy/tesseract-ocr)
+
+### 3.3. 렌더러별 검증 결과 및 Chromium 제약 사항
 
 - `web`과 `math-gtm`: `--check` 통과 및 한글 본문·인라인 수식·독립 수식·코드 블록을 포함한 1페이지 A4 PDF 렌더링 성공. `pdftotext`로 한글과 수식·코드 텍스트 추출 확인 완료.
 - `engineering-docs`: `--chrome` 미지정 `--check` 실행 시 `chromium-browser`(`/usr/bin/chromium-browser`) 자동 탐색과 글꼴 검사 통과. 그러나 실제 1페이지 샘플 렌더링에서는 기본 실행과 `--no-sandbox` 실행 모두 `Command '/usr/bin/chromium-browser' requires the chromium snap to be installed. Please install it with: snap install chromium` 오류로 실패했다. 반면 비-스냅 바이너리인 `/opt/google/chrome/chrome`을 `--chrome`으로 지정해 검증한 결과, 호스트 환경에서는 `--no-sandbox` 없이 1페이지 샘플 PDF 생성 및 `pdftotext` 추출에 성공했으나 제한된 에이전트 샌드박스 환경에서는 기본 실행과 `--no-sandbox` 모두 `setsockopt` 권한 오류로 실패했다.
