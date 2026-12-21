@@ -1,6 +1,6 @@
 # 웹 문서 PDF 템플릿
 
-웹페이지에서 추출하거나 번역한 Markdown을 리포트 형식 PDF로 조판한다. 기본 본문은 나눔고딕 12.5pt다. 이 프로그램은 웹페이지 추출이나 번역을 수행하지 않는다. 원문과 번역본 작성은 프로젝트 루트의 `AGENTS.md`와 `references/web-page.md`에 따른다.
+웹페이지에서 추출하거나 번역한 Markdown을 리포트 형식 PDF로 조판한다. 기본 본문은 나눔고딕 12.5pt다. 이 프로그램은 웹페이지 추출이나 번역을 수행하지 않는다. 원문과 번역본 작성은 스킬 진입점(`SKILL.md`)과 `references/web-page.md`에 따른다.
 
 Pandoc, XeLaTeX, `extarticle`, ko.TeX, `xeCJK`, `setspace`, `xurl`, `listings`, `titlesec`, `xcolor`, fontconfig 및 `settings.json`의 글꼴이 필요하다. TeX 검색 경로는 실행 환경을 따른다. 임시 TeX 트리를 사용하는 경우 해당 환경에서 `TEXINPUTS`를 설정한다.
 

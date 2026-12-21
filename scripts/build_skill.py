@@ -32,6 +32,10 @@ def rewrite_template_markdown(text: str) -> str:
     """Rewrite repository-root links and command examples inside template Markdown files."""
     text = text.replace("../../ai/", "../../../references/")
     text = text.replace("[프로젝트 지침](../../AGENTS.md)", "프로젝트 지침")
+    text = text.replace(
+        "프로젝트 루트의 `AGENTS.md`와 `ai/web-page.md`",
+        "스킬 진입점(`SKILL.md`)과 `references/web-page.md`",
+    )
     text = text.replace("`ai/web-page.md`", "`references/web-page.md`")
     text = re.sub(
         r"\brtk\s+(?:proxy\s+)?python3\s+templates/",
