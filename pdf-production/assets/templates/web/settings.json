@@ -1,0 +1,9 @@
+{
+  "paper": "a4",
+  "font_size": "12.5pt",
+  "margin": "25mm",
+  "main_font": "NanumGothic",
+  "korean_font": "NanumGothic",
+  "korean_sans_font": "NanumGothic",
+  "line_spacing": 1.38
+}

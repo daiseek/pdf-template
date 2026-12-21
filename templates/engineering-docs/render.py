@@ -18,13 +18,34 @@ def css_string(value):
     return json.dumps(value, ensure_ascii=False).replace('<', '\\003c ').replace('>', '\\003e ')
 
 
+CHROME_CANDIDATES = ('google-chrome', 'chromium-browser', 'chromium')
+
+
+def resolve_chrome(chrome):
+    if chrome is not None:
+        path = shutil.which(chrome)
+        if not path:
+            raise ValueError(f'프로그램을 찾을 수 없습니다: {chrome}')
+        return chrome, path
+    for candidate in CHROME_CANDIDATES:
+        path = shutil.which(candidate)
+        if path:
+            return candidate, path
+    raise ValueError(
+        'Chrome 실행 파일을 찾을 수 없습니다. 다음 후보 중 하나가 필요합니다: '
+        + ', '.join(CHROME_CANDIDATES)
+    )
+
+
 def resolve_dependencies(chrome):
     paths = {}
-    for program in ('pandoc', chrome, 'fc-match'):
+    for program in ('pandoc', 'fc-match'):
         path = shutil.which(program)
         if not path:
             raise ValueError(f'프로그램을 찾을 수 없습니다: {program}')
         paths[program] = path
+    chrome_name, chrome_path = resolve_chrome(chrome)
+    paths[chrome_name] = chrome_path
     fonts = {}
     for key, pattern in [('__NANUM_REGULAR__', 'NanumGothic:style=Regular'), ('__NANUM_BOLD__', 'NanumGothic:style=Bold')]:
         match = subprocess.run([paths['fc-match'], '-f', '%{family}\n%{file}', pattern], text=True, capture_output=True, check=True).stdout.splitlines()
@@ -37,7 +58,7 @@ def resolve_dependencies(chrome):
     mono = Path(match[1]).resolve()
     if not (HERE / 'style.css').is_file():
         raise ValueError('style.css를 찾을 수 없습니다')
-    return paths, fonts, mono
+    return paths, fonts, mono, chrome_path
 
 
 def parse_args():
@@ -48,7 +69,7 @@ def parse_args():
     parser.add_argument('--project', default='SYSTEM', help='Project name in running header')
     parser.add_argument('--footer', default='SYSTEM / 기술문서', help='Bottom-left text')
     parser.add_argument('--category', help='Bottom-centre category (overrides Markdown comment)')
-    parser.add_argument('--chrome', default='google-chrome', help='Chrome executable')
+    parser.add_argument('--chrome', default=None, help='Chrome executable (auto-detected if omitted)')
     parser.add_argument('--no-sandbox', action='store_true', help='Disable Chrome sandbox for trusted input only')
     args = parser.parse_args()
     if not args.check and (args.input is None or args.output_dir is None):
@@ -59,7 +80,7 @@ def parse_args():
 def main():
     parser, args = parse_args()
     try:
-        paths, fonts, mono = resolve_dependencies(args.chrome)
+        paths, fonts, mono, chrome_path = resolve_dependencies(args.chrome)
     except (ValueError, subprocess.SubprocessError) as exc:
         parser.error(str(exc))
     if args.check:
@@ -100,7 +121,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix='engineering-pdf-') as tmp:
             page, pdf = Path(tmp) / 'document.html', Path(tmp) / 'document.pdf'
             page.write_text(doc, encoding='utf-8')
-            command = [paths[args.chrome], '--headless', '--disable-gpu', '--disable-dev-shm-usage', '--allow-file-access-from-files', '--no-pdf-header-footer', f'--user-data-dir={tmp}/profile', f'--print-to-pdf={pdf}', page.as_uri()]
+            command = [chrome_path, '--headless', '--disable-gpu', '--disable-dev-shm-usage', '--allow-file-access-from-files', '--no-pdf-header-footer', f'--user-data-dir={tmp}/profile', f'--print-to-pdf={pdf}', page.as_uri()]
             if args.no_sandbox:
                 command.insert(2, '--no-sandbox')
             result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120)

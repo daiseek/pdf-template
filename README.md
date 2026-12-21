@@ -17,6 +17,8 @@
 
 2. Codex CLI 혹은 CLAUDE의 agent를 사용합니다. 
 
+3. 기술문서 PDF(`engineering-docs`)를 생성할 때는 Headless Chrome/Chromium을 사용하므로, 에이전트 샌드박스 환경의 권한 제한이 걸리는 경우 호스트(샌드박스 밖) 실행에 대한 **사용자 승인**이 필요할 수 있습니다.
+
 
 ## Project Architecture
 
@@ -44,7 +46,7 @@ pdf-template/
 flowchart TD
     A[사용자 요청 접수] --> B[에이전트가 templates에서 알맞은 템플릿 설정]
     B --> C{한국어 PDF 요청?}
-    C -- 예 --> D[원문을 en.md로 추출]
+    C -- 예 --> D[원문을 source.md로 추출]
     D --> E[한국어로 번역하여 ko.md 생성]
     C -- 아니요 --> F[원문을 Markdown으로 추출]
     E --> G[Markdown을 PDF로 렌더링]

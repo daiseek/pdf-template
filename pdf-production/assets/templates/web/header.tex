@@ -1,0 +1,23 @@
+\usepackage{kotex}
+\setmainhangulfont{$korean_font}
+\setsanshangulfont{$korean_sans_font}
+\usepackage{setspace}
+\usepackage{xurl}
+\usepackage{listings}
+\usepackage{xcolor,titlesec}
+\makeatletter
+\renewcommand\normalsize{\@setfontsize\normalsize{$font_size}{\dimexpr $font_size*6/5\relax}}
+\makeatother
+\AtBeginDocument{\normalsize}
+\definecolor{webaccent}{HTML}{244A66}
+\hypersetup{colorlinks=true,linkcolor=webaccent,urlcolor=webaccent}
+\titleformat{\section}{\sffamily\bfseries\LARGE\color{webaccent}}{}{0pt}{}
+\titleformat{\subsection}{\sffamily\bfseries\large\color{webaccent}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{0pt}{1em}
+\titlespacing*{\subsection}{0pt}{1.7em}{0.6em}
+\setstretch{$line_spacing}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.7em}
+\setlength{\emergencystretch}{3em}
+\lstset{breaklines=true,breakatwhitespace=false,basicstyle=\ttfamily\small,columns=fullflexible,keepspaces=true}
+\urlstyle{same}
