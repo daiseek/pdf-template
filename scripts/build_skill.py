@@ -15,7 +15,7 @@ REFERENCES_DIR = SKILL_DIR / "references"
 ASSETS_TEMPLATES_DIR = SKILL_DIR / "assets" / "templates"
 TEMPLATE_NAMES = ("engineering-docs", "math-gtm", "web")
 EXCLUDED_NAMES = {"__pycache__", "examples", "fonts"}
-FORBIDDEN_PATTERNS = ("/home/", "RTK.md", "../templates/")
+FORBIDDEN_PATTERNS = ("/home/", "RTK.md", "../templates/", "rtk proxy ")
 
 
 def rewrite_ai_markdown(text: str) -> str:
@@ -29,9 +29,15 @@ def rewrite_ai_markdown(text: str) -> str:
 
 
 def rewrite_template_markdown(text: str) -> str:
-    """Rewrite repository-root links inside template Markdown files for the skill bundle."""
+    """Rewrite repository-root links and command examples inside template Markdown files."""
     text = text.replace("../../ai/", "../../../references/")
     text = text.replace("[프로젝트 지침](../../AGENTS.md)", "프로젝트 지침")
+    text = text.replace("`ai/web-page.md`", "`references/web-page.md`")
+    text = re.sub(
+        r"\brtk\s+(?:proxy\s+)?python3\s+templates/",
+        "python3 assets/templates/",
+        text,
+    )
     return text
 
 
@@ -124,12 +130,83 @@ def validate_markdown_file(md_path: Path, skill_root: Path) -> list[str]:
     return errors
 
 
+def parse_frontmatter(text: str) -> tuple[dict[str, str], str | None]:
+    """Parse simple YAML frontmatter (single-line and |/> block scalars) from SKILL.md."""
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return {}, "SKILL.md must start with YAML frontmatter ('---')"
+    end_idx = None
+    for idx in range(1, len(lines)):
+        if lines[idx].strip() == "---":
+            end_idx = idx
+            break
+    if end_idx is None:
+        return {}, "SKILL.md YAML frontmatter is missing closing '---'"
+
+    data: dict[str, str] = {}
+    fm_lines = lines[1:end_idx]
+    i = 0
+    while i < len(fm_lines):
+        line = fm_lines[i]
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            i += 1
+            continue
+        match = re.match(r"^([A-Za-z0-9_-]+):\s*(.*)$", line)
+        if not match:
+            return {}, f"Invalid YAML frontmatter line: {line}"
+        key, raw_val = match.group(1), match.group(2).strip()
+        if raw_val in ("|", ">", "|-", ">-"):
+            block_lines = []
+            i += 1
+            while i < len(fm_lines) and (fm_lines[i].startswith((" ", "\t")) or not fm_lines[i].strip()):
+                block_lines.append(fm_lines[i].lstrip(" \t"))
+                i += 1
+            joiner = " " if raw_val.startswith(">") else "\n"
+            data[key] = joiner.join(part for part in block_lines if part).strip()
+            continue
+        if len(raw_val) >= 2 and raw_val[0] == raw_val[-1] and raw_val[0] in ("'", '"'):
+            raw_val = raw_val[1:-1]
+        data[key] = raw_val
+        i += 1
+    return data, None
+
+
+def validate_skill_md(skill_md_path: Path, expected_name: str) -> list[str]:
+    """Validate SKILL.md existence and Agent Skills YAML frontmatter requirements."""
+    if not skill_md_path.is_file():
+        return [f"Missing required SKILL.md: {skill_md_path}"]
+    text = skill_md_path.read_text(encoding="utf-8")
+    data, err = parse_frontmatter(text)
+    if err:
+        return [err]
+
+    errors = []
+    name = data.get("name", "").strip()
+    description = data.get("description", "").strip()
+    if not name:
+        errors.append("SKILL.md frontmatter missing non-empty 'name'")
+    else:
+        if name != expected_name:
+            errors.append(f"SKILL.md name '{name}' does not match directory '{expected_name}'")
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name):
+            errors.append(f"SKILL.md name '{name}' must be lowercase alphanumeric with hyphens")
+        if len(name) > 64:
+            errors.append(f"SKILL.md name exceeds 64 characters ({len(name)})")
+    if not description:
+        errors.append("SKILL.md frontmatter missing non-empty 'description'")
+    elif len(description) > 1024:
+        errors.append(f"SKILL.md description exceeds 1024 characters ({len(description)})")
+    return errors
+
+
 def check_bundle() -> list[str]:
     """Verify pdf-production/ structure, excluded artifacts, paths, and relative links."""
     errors = []
     skill_root = SKILL_DIR.resolve()
     if not skill_root.is_dir():
         return [f"Skill directory does not exist: {SKILL_DIR}"]
+    errors.extend(validate_skill_md(skill_root / "SKILL.md", skill_root.name))
     if not REFERENCES_DIR.is_dir():
         errors.append(f"Missing references directory: {REFERENCES_DIR}")
     for name in TEMPLATE_NAMES:

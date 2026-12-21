@@ -7,9 +7,9 @@ Pandoc, XeLaTeX, ko.TeX, `xeCJK`, `setspace`, `titlesec`, `fancyhdr` 및 설정�
 프로젝트 루트에서:
 
 ```bash
-rtk proxy python3 templates/math-gtm/render.py --input '경로/ko.md' --check
-rtk proxy python3 templates/math-gtm/render.py --input '경로/ko.md' --sample
-rtk proxy python3 templates/math-gtm/render.py --input '경로/ko.md' --output '경로/ko.pdf'
+python3 assets/templates/math-gtm/render.py --input '경로/ko.md' --check
+python3 assets/templates/math-gtm/render.py --input '경로/ko.md' --sample
+python3 assets/templates/math-gtm/render.py --input '경로/ko.md' --output '경로/ko.pdf'
 ```
 
 `--output`을 생략하면 입력 옆에 같은 이름의 PDF를 생성한다. 기존 출력은 덮어쓰지 않는다. `--config`로 `book.example.json`처럼 기본 설정의 일부를 덮어쓸 수 있고 `--running-head`로 머리말을 지정할 수 있다. `packages`는 추가 TeX 패키지 목록이며 `latex_preamble`은 신뢰할 수 있는 LaTeX만 넣는다. 이미지 상대 경로는 입력 Markdown 기준이다. `--sample`은 대략 100행 이후 첫 2·3단계 제목 앞까지 렌더링하며 경계가 없으면 전체를 렌더링한다.

@@ -23,9 +23,9 @@ Python 3.9 이상, Pandoc, Google Chrome, fontconfig(`fc-match`), 나눔고딕 �
 프로젝트 루트에서 실행한다.
 
 ```bash
-rtk proxy python3 templates/engineering-docs/render.py --check
-rtk proxy python3 templates/engineering-docs/render.py --input my-documents/ --output-dir output/pdf/my-docs
-rtk proxy python3 templates/engineering-docs/render.py --input my-document.md --output-dir output/pdf/my-docs
+python3 assets/templates/engineering-docs/render.py --check
+python3 assets/templates/engineering-docs/render.py --input my-documents/ --output-dir output/pdf/my-docs
+python3 assets/templates/engineering-docs/render.py --input my-document.md --output-dir output/pdf/my-docs
 ```
 
 디렉터리를 입력하면 해당 디렉터리의 `.md` 파일을 이름순으로 각각 변환한다. 출력 파일이 이미 있으면 덮어쓰지 않고 중단한다. 상대 이미지 경로는 Markdown 파일의 위치를 기준으로 한다. Markdown 첫 줄에 `<!-- category: API 레퍼런스 -->`처럼 적으면 바닥글 가운데 분류명으로 사용하며, 생략하면 파일명을 사용한다. `--project`, `--footer`, `--category`로 머리말과 바닥글 문구를 지정할 수 있다. `--chrome`으로 Chrome 실행 파일을 지정한다.
