@@ -99,7 +99,7 @@ def main():
             template = temp / "pandoc.tex"
             template.write_text(template_text.replace(r"\usepackage{unicode-math}", r"\usepackage{fontspec}"), encoding="utf-8")
             result = temp / "result.pdf"
-            command = ["pandoc", str(markdown), "--pdf-engine=xelatex", "--template", str(template), "--listings",
+            command = ["pandoc", str(markdown), "-f", "markdown-implicit_figures", "--pdf-engine=xelatex", "--template", str(template), "--listings",
                        "-H", str(header), "--resource-path", str(path.parent), "-V", "documentclass=extarticle",
                        "-V", f"papersize={settings['paper']}", "-V", "fontsize=12pt",
                        "-V", f"mainfont={settings['main_font']}", "-V", f"sansfont={settings['main_font']}", "-V", f"geometry=margin={settings['margin']}", "-o", str(result)]

@@ -15,7 +15,7 @@ REFERENCES_DIR = SKILL_DIR / "references"
 ASSETS_TEMPLATES_DIR = SKILL_DIR / "assets" / "templates"
 TEMPLATE_NAMES = ("engineering-docs", "math-gtm", "web")
 EXCLUDED_NAMES = {"__pycache__", "examples", "fonts"}
-FORBIDDEN_PATTERNS = ("/home/", "RTK.md", "../templates/", "rtk proxy ")
+FORBIDDEN_PATTERNS = ("/home/", "RTK.md", "../templates/", "rtk proxy ", "AGENTS.md")
 
 
 def rewrite_ai_markdown(text: str) -> str:
@@ -31,7 +31,7 @@ def rewrite_ai_markdown(text: str) -> str:
 def rewrite_template_markdown(text: str) -> str:
     """Rewrite repository-root links and command examples inside template Markdown files."""
     text = text.replace("../../ai/", "../../../references/")
-    text = text.replace("[프로젝트 지침](../../AGENTS.md)", "프로젝트 지침")
+    text = text.replace("[프로젝트 지침](../../AGENTS.md)", "[스킬 진입점](../../../SKILL.md)")
     text = text.replace(
         "프로젝트 루트의 `AGENTS.md`와 `ai/web-page.md`",
         "스킬 진입점(`SKILL.md`)과 `references/web-page.md`",

@@ -15,14 +15,17 @@
 | 브라우저·샌드박스 옵션 | 해당 없음 (Pandoc + XeLaTeX) | 해당 없음 (Pandoc + XeLaTeX) | `--chrome` (미지정 시 자동 탐색), `--no-sandbox` |
 | 기존 파일 덮어쓰기 | 불가 (`xb` 모드, 존재 시 오류 종료) | 불가 (`xb` 모드, 존재 시 오류 종료) | 불가 (`xb` 모드, 존재 시 오류 종료) |
 
-세 렌더러 모두 Markdown 내부의 상대 이미지 경로를 입력 Markdown 파일이 위치한 디렉터리 기준으로 해석한다. `engineering-docs`의 `--chrome`은 기본값이 `None`이며, 값을 생략하면 `google-chrome`, `chromium-browser`, `chromium` 순서로 `shutil.which`를 실행해 처음 찾은 실행 파일을 사용한다. `--chrome`을 명시하면 해당 실행 파일만 검사한다.
+세 렌더러 모두 Markdown 내부의 상대 이미지 경로를 입력 Markdown 파일이 위치한 디렉터리 기준으로 해석하며, Pandoc의 `implicit_figures`를 비활성화(`-f markdown-implicit_figures`)해 자동 `Figure N:` 이중 캡션을 방지한다. `engineering-docs`의 `--chrome`은 기본값이 `None`이며, 값을 생략하면 `google-chrome`, `chromium-browser`, `chromium` 순서로 `shutil.which`를 실행해 처음 찾은 실행 파일을 사용한다. `--chrome`을 명시하면 해당 실행 파일만 검사한다.
 
 ## 2. 외부 저장소 호출 시 기본 출력 위치 규칙
 
 - 사용자가 특정 파일 또는 디렉터리 경로를 명시하면 해당 위치를 최우선으로 따른다.
 - 출력 위치를 지정하지 않으면 요청을 받은 기준 경로(외부 저장소의 프로젝트 루트 또는 현재 작업 디렉터리)에 산출물을 생성한다. 이 저장소 전용 경로(`output/technical/`, `output/web/`, `output/papers/`)를 외부 저장소에 임의로 강제하지 않는다.
 - 웹 URL 작업에서 출력 위치를 지정하지 않으면 요청 기준 경로(프로젝트 루트/CWD) 아래 페이지별 하위 폴더(`<페이지-슬러그>/`)를 생성해 `source.md`, 필요 시 `ko.md`, `images/`와 PDF를 저장한다. 웹 URL 작업의 기본 PDF 파일명은 원문 `article.pdf`, 한국어 `article-ko.pdf`로 분리한다(사용자 `--output` 지정 시 우선).
-- `math-gtm`과 `web`은 `--output`을 생략하면 입력 Markdown과 같은 디렉터리에 PDF를 생성하므로, 입력 파일과 다른 위치나 파일명(`article.pdf`, `article-ko.pdf` 등)으로 저장해야 할 때만 `--output`을 지정한다.
+- 원서·논문 PDF 작업에서 출력 위치를 지정하지 않으면 다음과 같이 작업별 하위 폴더에 격리한다(50쪽 초과 시 `checkpoint.md` 포함):
+  - 논문 URL: 요청 기준 경로 아래 `<논문-슬러그>/`에 `original.pdf`, `source.md`, `ko.md`, `images/`, `ko.pdf`를 저장한다.
+  - 로컬 PDF: 원본 PDF 파일 옆 `<PDF-파일명>/`에 원본 PDF를 보존한 채 `source.md`, `ko.md`, `images/`, `ko.pdf`를 저장한다.
+- `math-gtm`과 `web`은 `--output`을 생략하면 입력 Markdown과 같은 디렉터리에 PDF를 생성하므로, 입력 파일과 다른 위치나 파일명(`article.pdf`, `article-ko.pdf`, `ko.pdf` 등)으로 저장해야 할 때만 `--output`을 지정한다.
 - `engineering-docs`는 `--output-dir`을 생략할 수 없으므로, 출력 위치 미지정 요청에서는 작업 기준 디렉터리(또는 사용자가 지정한 산출물 폴더)를 `--output-dir`에 전달한다.
 - 세 렌더러 모두 기존 PDF 파일을 덮어쓰지 않고 오류를 반환한다. 재실행이 필요하면 기존 파일을 보존하고 새 파일명이나 별도 출력 디렉터리를 사용한다.
 
@@ -30,12 +33,13 @@
 
 ### 3.1. 확인된 도구 및 글꼴 버전
 
-Phase 0 검증 환경에서 확인한 도구와 글꼴 구성은 다음과 같다.
+Phase 0~3 검증 환경에서 확인한 도구와 글꼴 구성은 다음과 같다.
 
 - Python: `3.10.12`
 - Pandoc: `2.9.2.1`
 - XeLaTeX: `XeTeX 3.141592653-2.6-0.999993 (TeX Live 2022/dev/Debian)`
-- `pdftotext`: `26.02.0`
+- Poppler 유틸리티: `26.02.0` (`pdfinfo`, `pdftotext`, `pdftoppm`, `pdfimages`, `pdftohtml`, `pdfseparate`, `pdfunite`)
+- PDF/이미지/OCR 보조 도구: `qpdf`, `pikepdf` `5.0.1+dfsg`, `Pillow` `9.0.1`, `lxml` `6.0.2`, `tesseract` `4.1.1` (`eng`, `kor`, `osd`)
 - 글꼴(`fc-match` 확인 결과):
   - `math-gtm`: `TeX Gyre Pagella`, `Noto Serif CJK KR`, `Noto Sans CJK KR`
   - `web`: `NanumGothic`

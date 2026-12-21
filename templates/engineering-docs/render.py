@@ -114,7 +114,7 @@ def main():
             category = first.removeprefix('<!-- category:').strip()
         if args.category is not None:
             category = args.category
-        fragment = subprocess.run([paths['pandoc'], '--from=markdown', '--to=html5', '--wrap=none', '--no-highlight'], input=markdown, text=True, capture_output=True, check=True).stdout
+        fragment = subprocess.run([paths['pandoc'], '--from=markdown-implicit_figures', '--to=html5', '--wrap=none', '--no-highlight'], input=markdown, text=True, capture_output=True, check=True).stdout
         variables = f'--doc-category:{css_string(category)};--doc-project:{css_string(args.project)};--doc-footer:{css_string(args.footer)};'
         base = html.escape(md.resolve().parent.as_uri() + '/', quote=True)
         doc = f'<!doctype html><html lang="ko"><head><meta charset="utf-8"><base href="{base}"><style>{css}\n:root {{{variables}}}</style></head><body>{fragment}</body></html>'

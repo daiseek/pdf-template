@@ -41,11 +41,36 @@ def load_settings(config):
     return settings
 
 
+OPTIONAL_MATH_PACKAGES = (
+    ("esint", ("fint", "sqint", "ointclockwise", "ointctrclockwise", "varointclockwise", "varointctrclockwise", "oiint", "oiiint", "landupint", "landdownint")),
+    ("bm", ("bm",)),
+    ("mathrsfs", ("mathscr",)),
+    ("cancel", ("cancel", "bcancel", "xcancel", "cancelto")),
+    ("mathtools", ("coloneqq", "eqqcolon", "coloneq", "eqcolon", "dcases", "DeclarePairedDelimiter", "shortintertext", "mathclap", "mathllap", "mathrlap")),
+)
+
+
+def strip_code(source):
+    """Remove fenced and inline code spans before scanning Markdown."""
+    without_code = re.sub(r"(?ms)^\s*(`{3,}|~{3,}).*?^\s*\1\s*$", "", source)
+    return re.sub(r"`+[^`\n]*`+", "", without_code)
+
+
+def detect_math_packages(source):
+    """Return optional LaTeX math packages required by macros used outside code."""
+    text = strip_code(source)
+    detected = []
+    for package, macros in OPTIONAL_MATH_PACKAGES:
+        pattern = r"\\(?:" + "|".join(macros) + r")(?![A-Za-z])"
+        if re.search(pattern, text):
+            detected.append(package)
+    return detected
+
+
 def inspect_markdown(source, directory):
     """Return actionable warnings; this is not a Markdown or LaTeX parser."""
     warnings = []
-    without_code = re.sub(r"(?ms)^\s*(`{3,}|~{3,}).*?^\s*\1\s*$", "", source)
-    without_code = re.sub(r"`+[^`\n]*`+", "", without_code)
+    without_code = strip_code(source)
     displays = re.findall(r"(?<!\\)\$\$", without_code)
     if len(displays) % 2:
         warnings.append("Unpaired $$ display-math delimiter; inspect the Markdown.")
@@ -93,6 +118,9 @@ def main():
     try:
         settings = load_settings(args.config)
         source = source_path.read_text(encoding="utf-8")
+        for package in detect_math_packages(source):
+            if package not in settings["packages"]:
+                settings["packages"].append(package)
         warnings = inspect_markdown(source, source_path.parent)
         errors = dependency_errors(settings)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
@@ -135,7 +163,7 @@ def main():
             template.write_text(template_text.replace(r"\usepackage{unicode-math}", r"\usepackage{fontspec}"), encoding="utf-8")
             geometry = ",".join(f"{k}={settings[n]}" for k, n in (("inner", "inner_margin"), ("outer", "outer_margin"), ("top", "top_margin"), ("bottom", "bottom_margin")))
             rendered = temp / "output.pdf"
-            command = ["pandoc", str(markdown), "--pdf-engine=xelatex", "--template", str(template), "-H", str(header),
+            command = ["pandoc", str(markdown), "-f", "markdown-implicit_figures", "--pdf-engine=xelatex", "--template", str(template), "-H", str(header),
                        "--resource-path", str(source_path.parent), "-V", "documentclass=book", "-V", "classoption=twoside,openany",
                        "-V", f"papersize={settings['paper']}", "-V", f"fontsize={settings['font_size']}",
                        "-V", f"mainfont={settings['main_font']}", "-V", f"geometry={geometry}", "-o", str(rendered)]
