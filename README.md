@@ -35,8 +35,9 @@ pdf-template/
 │   ├── engineering-docs/  # 기술문서 양식
 │   ├── math-gtm/          # 수학 원서·논문용 GTM 양식
 │   └── web/               # 웹 아티클 양식
-├── output/                # 웹페이지 및 논문 작업 산출물
+├── output/                # 논문·기술문서·웹페이지 작업 산출물
 │   ├── papers/
+│   ├── technical/
 │   └── web/
 └── test/                  # 테스트용 PDF 및 작업 산출물
 ```
@@ -92,3 +93,20 @@ src/api/의 엔드포인트를 확인하고 API 명세를 Markdown으로 작성�
 ```
 
 PDF 변환만 요청하면 기존 문서를 바탕으로 조판하고, 분석·작성을 요청하면 지정한 자료를 확인해 문서를 작성합니다. 작업 범위, 포함할 내용, 출력 위치 또는 원하는 형식이 있으면 요청에 함께 적어 주세요. 예시와 직접 실행 방법은 [기술문서 템플릿 안내](templates/engineering-docs/README.md)를 참고하세요.
+
+## 작업별 산출물과 기본 출력 위치
+
+출력 파일이나 폴더를 지정하면 그 경로를 우선 사용합니다. 기본 위치는 이 저장소에서 작업할 때와 외부 프로젝트에서 `pdf-production` 스킬을 호출할 때가 다릅니다. 외부 프로젝트의 작업 기준 폴더는 요청을 받은 프로젝트 루트 또는 현재 작업 디렉터리입니다.
+
+| 작업 | 산출물 | 이 저장소에서의 기본 위치 | 외부 프로젝트에서의 기본 위치 |
+| --- | --- | --- | --- |
+| 기존 Markdown → 기술문서 PDF (`engineering-docs`) | `<입력 파일명>.pdf` | `output/technical/` 아래 작업별 폴더 | 작업 기준 폴더 |
+| 기존 Markdown → 웹·수학 양식 PDF (`web`, `math-gtm`) | `<입력 파일명>.pdf` | 입력 Markdown 옆 | 입력 Markdown 옆 |
+| 웹페이지 → 원문 PDF | `source.md`, `images/`, `article.pdf` | `output/web/<페이지-슬러그>/` | 작업 기준 폴더 아래 `<페이지-슬러그>/` |
+| 웹페이지 → 한국어 PDF | `source.md`, `ko.md`, `images/`, `article-ko.pdf` | `output/web/<페이지-슬러그>/` | 작업 기준 폴더 아래 `<페이지-슬러그>/` |
+| 영어 논문 URL → 한국어 PDF | `original.pdf`, `source.md`, `ko.md`, `images/`, `ko.pdf` | `output/papers/<논문-슬러그>/` | 작업 기준 폴더 아래 `<논문-슬러그>/` |
+| 로컬 영어 원서·논문 PDF → 한국어 PDF | `source.md`, `ko.md`, `images/`, `ko.pdf` | 입력 PDF 옆 `<PDF-확장자를 뺀 파일명>/` | 입력 PDF 옆 `<PDF-확장자를 뺀 파일명>/` |
+
+`source.md`는 원문, `ko.md`는 한국어 번역본입니다. 작업에서 확보한 그림은 `images/`에 저장하고 Markdown에서 상대 경로로 연결합니다. 같은 이름의 산출물이 있으면 기존 파일을 보존하고 새 파일명이나 별도 폴더를 사용합니다.
+
+렌더러를 직접 실행할 때 `engineering-docs`는 `--output-dir`이 필요합니다. `web`과 `math-gtm`은 `--output`으로 PDF 경로를 지정하며, 생략하면 입력 Markdown 옆에 저장합니다. [스킬 공통 규약](ai/skill-conventions.md)
