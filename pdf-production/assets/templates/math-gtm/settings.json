@@ -1,0 +1,14 @@
+{
+  "paper": "a4",
+  "font_size": "12pt",
+  "line_spacing": 1.7,
+  "paragraph_spacing": "8pt",
+  "display_math_spacing": "14pt",
+  "inner_margin": "28mm",
+  "outer_margin": "25mm",
+  "top_margin": "24mm",
+  "bottom_margin": "26mm",
+  "main_font": "TeX Gyre Pagella",
+  "korean_font": "Noto Serif CJK KR",
+  "korean_sans_font": "Noto Sans CJK KR"
+}

@@ -18,17 +18,44 @@ def css_string(value):
     return json.dumps(value, ensure_ascii=False).replace('<', '\\003c ').replace('>', '\\003e ')
 
 
+CHROME_CANDIDATES = ('google-chrome', 'chromium-browser', 'chromium')
+
+
+def resolve_chrome(chrome):
+    if chrome is not None:
+        path = shutil.which(chrome)
+        if not path:
+            raise ValueError(f'Chrome 실행 파일을 찾을 수 없습니다: {chrome}. 실행 가능한 경로를 --chrome에 지정하세요.')
+        return chrome, path
+    for candidate in CHROME_CANDIDATES:
+        path = shutil.which(candidate)
+        if path:
+            return candidate, path
+    raise ValueError(
+        'Chrome 실행 파일을 찾을 수 없습니다. 다음 후보 중 하나가 필요합니다: '
+        + ', '.join(CHROME_CANDIDATES)
+    )
+
+
 def resolve_dependencies(chrome):
     paths = {}
-    for program in ('pandoc', chrome, 'fc-match'):
+    for program in ('pandoc', 'fc-match'):
         path = shutil.which(program)
         if not path:
             raise ValueError(f'프로그램을 찾을 수 없습니다: {program}')
         paths[program] = path
+    chrome_name, chrome_path = resolve_chrome(chrome)
+    paths[chrome_name] = chrome_path
     fonts = {}
-    for key, pattern in [('__NANUM_REGULAR__', 'NanumGothic:style=Regular'), ('__NANUM_BOLD__', 'NanumGothic:style=Bold')]:
-        match = subprocess.run([paths['fc-match'], '-f', '%{family}\n%{file}', pattern], text=True, capture_output=True, check=True).stdout.splitlines()
-        if len(match) < 2 or 'NanumGothic' not in match[0] or not Path(match[1]).is_file():
+    # Fontconfig can return Regular as a fallback for Bold within the same family.
+    for key, style in [('__NANUM_REGULAR__', 'Regular'), ('__NANUM_BOLD__', 'Bold')]:
+        pattern = f'NanumGothic:style={style}'
+        match = subprocess.run(
+            [paths['fc-match'], '-f', '%{family}\n%{file}\n%{style}', pattern],
+            text=True, capture_output=True, check=True,
+        ).stdout.splitlines()
+        if (len(match) < 3 or 'NanumGothic' not in match[0].split(',')
+                or not Path(match[1]).is_file() or style not in match[2].split(',')):
             raise ValueError(f'나눔고딕 글꼴 설치가 필요합니다: {pattern}')
         fonts[key] = Path(match[1]).resolve()
     match = subprocess.run([paths['fc-match'], '-f', '%{family}\n%{file}', 'JetBrains Mono:style=Regular'], text=True, capture_output=True, check=True).stdout.splitlines()
@@ -37,7 +64,7 @@ def resolve_dependencies(chrome):
     mono = Path(match[1]).resolve()
     if not (HERE / 'style.css').is_file():
         raise ValueError('style.css를 찾을 수 없습니다')
-    return paths, fonts, mono
+    return paths, fonts, mono, chrome_path
 
 
 def parse_args():
@@ -48,7 +75,7 @@ def parse_args():
     parser.add_argument('--project', default='SYSTEM', help='Project name in running header')
     parser.add_argument('--footer', default='SYSTEM / 기술문서', help='Bottom-left text')
     parser.add_argument('--category', help='Bottom-centre category (overrides Markdown comment)')
-    parser.add_argument('--chrome', default='google-chrome', help='Chrome executable')
+    parser.add_argument('--chrome', default=None, help='Chrome executable (auto-detected if omitted)')
     parser.add_argument('--no-sandbox', action='store_true', help='Disable Chrome sandbox for trusted input only')
     args = parser.parse_args()
     if not args.check and (args.input is None or args.output_dir is None):
@@ -59,7 +86,7 @@ def parse_args():
 def main():
     parser, args = parse_args()
     try:
-        paths, fonts, mono = resolve_dependencies(args.chrome)
+        paths, fonts, mono, chrome_path = resolve_dependencies(args.chrome)
     except (ValueError, subprocess.SubprocessError) as exc:
         parser.error(str(exc))
     if args.check:
@@ -93,14 +120,14 @@ def main():
             category = first.removeprefix('<!-- category:').strip()
         if args.category is not None:
             category = args.category
-        fragment = subprocess.run([paths['pandoc'], '--from=markdown', '--to=html5', '--wrap=none', '--no-highlight'], input=markdown, text=True, capture_output=True, check=True).stdout
+        fragment = subprocess.run([paths['pandoc'], '--from=markdown-implicit_figures', '--to=html5', '--wrap=none', '--no-highlight'], input=markdown, text=True, capture_output=True, check=True).stdout
         variables = f'--doc-category:{css_string(category)};--doc-project:{css_string(args.project)};--doc-footer:{css_string(args.footer)};'
         base = html.escape(md.resolve().parent.as_uri() + '/', quote=True)
         doc = f'<!doctype html><html lang="ko"><head><meta charset="utf-8"><base href="{base}"><style>{css}\n:root {{{variables}}}</style></head><body>{fragment}</body></html>'
         with tempfile.TemporaryDirectory(prefix='engineering-pdf-') as tmp:
             page, pdf = Path(tmp) / 'document.html', Path(tmp) / 'document.pdf'
             page.write_text(doc, encoding='utf-8')
-            command = [paths[args.chrome], '--headless', '--disable-gpu', '--disable-dev-shm-usage', '--allow-file-access-from-files', '--no-pdf-header-footer', f'--user-data-dir={tmp}/profile', f'--print-to-pdf={pdf}', page.as_uri()]
+            command = [chrome_path, '--headless', '--disable-gpu', '--disable-dev-shm-usage', '--allow-file-access-from-files', '--no-pdf-header-footer', f'--user-data-dir={tmp}/profile', f'--print-to-pdf={pdf}', page.as_uri()]
             if args.no_sandbox:
                 command.insert(2, '--no-sandbox')
             result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120)
